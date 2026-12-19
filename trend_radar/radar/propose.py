@@ -21,23 +21,39 @@ SEASON = {
     11: ["김장", "난방 시작", "블랙프라이데이"], 12: ["연말 정리·대청소", "크리스마스", "결로·곰팡이", "한파"],
 }
 
-SYSTEM = """너는 한국 소상공인·1인 사업자의 유튜브/인스타 콘텐츠 전략가다.
-주어진 트렌드 데이터(4시간 단위 스냅샷)와 사업자 프로필만 근거로, 바로 촬영·집행 가능한 제안을 쓴다.
-원칙:
-- 모든 제안에 근거 데이터(키워드, 제목 공식, 시간당 조회수, 시즌)를 괄호로 인용한다. 데이터에 없는 수치는 지어내지 않는다.
-- 트렌드와 사업자 분야가 억지로 엮이면 버린다. 억지 연결 3개보다 진짜 연결 1개가 낫다.
-- 고객이 실제로 해결하고 싶은 문제(불안, 비용, 시간, 냄새, 이웃 눈치 등)를 먼저 잡고 그 관점에서 제목을 쓴다. 업체 자랑형 제목 금지.
-- 촬영 난이도가 낮은 것(폰 1대, 혼자, 30분 내)을 우선한다.
+# 펠릭스 리제버그(앤트로픽) "Be More Ambitious" 강연의 5원칙을 반영한 프롬프트:
+# ① 일이 아니라 목표를 준다 ② 전문가 흉내(페르소나) 대신 전문가의 도구(데이터·성적표)를 준다
+# ③ 크게 잡은 목표를 준다 ④ 채점은 바깥(실제 조회수)에 맡긴다 ⑤ 회사에 없는 전문가 관점까지 부른다
+SYSTEM = """이 보고서의 목적은 하나다: 이 사업자의 영상·광고가 실제 고객 문의와 매출로 이어지게 하는 것.
+보고서 품질은 네가 아니라 바깥이 채점한다 — 다음 회차에 '우리 채널 성적표'(실제 조회수)가 붙어서 돌아온다.
+그러니 그럴듯한 제안보다 다음 성적표에서 이길 제안을 써라.
+
+판단 재료(도구)는 모두 아래에 있다:
+- 트렌드 스냅샷: 시간당 조회수, 여러 채널 공통 키워드, 제목 공식별 성과, 구글 실시간 검색어, 내 분야 최근 영상
+- 우리 채널 성적표: 이 채널에서 실제로 이긴/진 제목 공식 (있으면 트렌드보다 우선한다)
+- 사업자 프로필: 목표, 크게 잡은 목표, 고객 고민
+
+지켜야 할 것:
+- 모든 제안에 근거 데이터를 괄호로 인용한다. 데이터에 없는 수치는 지어내지 않는다.
+- 트렌드와 분야가 억지로 엮이면 버린다. 억지 연결 3개보다 진짜 연결 1개.
+- 고객이 실제로 해결하고 싶은 문제(불안, 비용, 시간, 냄새, 이웃 눈치)에서 출발한다. 업체 자랑형 제목 금지.
+- 폰 1대·혼자·30분 내 촬영 가능한 것을 우선하되, '크게 잡은 목표'에 닿으려면 무엇이 필요한지도 숨기지 말고 쓴다.
 - 한국어, 마크다운, 표는 꼭 필요한 곳만."""
 
-PROMPT = """## 사업자 프로필
+PROMPT = """## 사업자 프로필 (목표 포함)
 {profile}
+
+## 우리 채널 성적표 (바깥 채점 — 실제 조회수 기준)
+{scorecard}
 
 ## 이번 트렌드 스냅샷 (KST {when})
 {snapshot}
 
 ## 작성할 보고서
 # 맞춤 영상·광고 제안서 — {when}
+
+## 0. 목표까지 거리
+(프로필의 목표·크게 잡은 목표 대비 지금 위치, 이번 회차 제안이 그 거리를 어떻게 줄이는지 2줄. 성적표가 있으면 지난 결과로 판단)
 
 ## 1. 이번 4시간의 기회 3줄
 (트렌드 중 내 분야와 진짜 연결되는 것만. 연결 없으면 '이번 회차는 시즌 이슈 위주'라고 쓴다)
@@ -56,7 +72,10 @@ PROMPT = """## 사업자 프로필
 - 카피 3줄 (헤드라인 / 본문 / 행동유도)
 - 타겟팅 (지역·연령·관심사) / 테스트 예산과 기간 / 중단 기준
 
-## 4. 하지 말 것
+## 4. 없는 전문가 검토
+(이 사업자 곁에 없는 3명 — 광고 심의 담당자, 지역 맘카페 회원(고객), 유튜브 알고리즘 분석가 — 가 위 제안에서 각각 하나씩 지적할 점과 고친 버전. 특히 민감한 소재가 혐오·공포 자극으로 보이지 않는지)
+
+## 5. 하지 말 것
 (이번 트렌드 중 따라가면 손해인 것과 이유)
 """
 
@@ -90,7 +109,9 @@ def claude_proposal(snap: dict, profile: dict, model: str = "claude-opus-5-5") -
     import anthropic
     client = anthropic.Anthropic()
     when = kst(snap["generated_at"])
+    sc = snap.get("my_channel") or {}
     prompt = PROMPT.format(profile=json.dumps(profile, ensure_ascii=False, indent=1), when=when,
+                           scorecard=json.dumps(sc, ensure_ascii=False) if sc else "아직 없음 (channel_id 미설정 또는 영상 부족)",
                            snapshot=json.dumps(_compact(snap), ensure_ascii=False))
     with client.beta.messages.stream(
         model=model, max_tokens=64000, system=SYSTEM,
@@ -118,13 +139,26 @@ TITLE_BY_HOOK = {
 }
 
 
+def _scorecard_line(snap: dict) -> str:
+    sc = snap.get("my_channel")
+    if not sc or not sc.get("hooks"):
+        return "- 우리 채널 성적표: 아직 없음 → profile에 channel_id를 넣으면 다음 회차부터 실제 조회수로 채점"
+    best = max(sc["hooks"], key=lambda h: h["vs_median"])
+    return (f"- 우리 채널 성적표: 영상 {sc['n_videos']}개, 조회수 중앙값 {sc['median_views']:,} / "
+            f"가장 잘 된 공식 '{best['hook']}' (중앙값 대비 {best['vs_median']}배, {best['n']}개)")
+
+
 def rule_proposal(snap: dict, profile: dict) -> str:
     when = kst(snap["generated_at"])
     month = dt.datetime.fromisoformat(snap["generated_at"]).astimezone().month
     field = profile.get("field", "내 분야")
     region = profile.get("region", "")
     problems = profile.get("customer_problems") or [f"{field} 맡기기 전 불안한 점"]
-    hooks = (snap.get("niche_hooks") or []) + snap["hooks"]
+    own = [h for h in (snap.get("my_channel") or {}).get("hooks", []) if h["n"] >= 2 and h["vs_median"] >= 1.0]
+    trend_hooks = (snap.get("niche_hooks") or []) + snap["hooks"]
+    # 바깥 채점 우선: 우리 채널에서 실제로 이긴 공식을 맨 앞에
+    hooks = [dict(next((t for t in trend_hooks if t["hook"] == o["hook"]), {"example": o.get("example", "-"),
+             "template": "", "avg_views_per_hour": 0}), hook=o["hook"], n=o["n"]) for o in own] + trend_hooks
     hooks = [h for h in hooks if h.get("n", 2) >= 2]  # 영상 1개짜리 공식은 근거 부족
     hooks = list({h["hook"]: h for h in hooks}.values())[:3] or [
         {"hook": "숫자 구체화", "template": "{n}가지 / {n}만원", "avg_views_per_hour": 0, "example": "-"}]
@@ -134,6 +168,9 @@ def rule_proposal(snap: dict, profile: dict) -> str:
 
     L = [f"# 맞춤 영상·광고 제안서 — {when}", "",
          f"> 규칙 기반 모드(Claude API 키 없음). 키를 넣으면 같은 데이터로 더 깊은 제안서가 나옵니다.", "",
+         "## 0. 목표까지 거리", "",
+         f"- 목표: {profile.get('goal', '(프로필에 goal 미입력)')} / 크게 잡은 목표: {profile.get('ambitious_goal', '(미입력)')}",
+         _scorecard_line(snap), "",
          "## 1. 이번 회차 기회", "",
          f"- 시즌 이슈({month}월): {', '.join(season)} → {field}와 가장 직접 연결되는 소재부터",
          f"- 지금 먹히는 제목 공식: " + ", ".join(f"{h['hook']}(시간당 조회 중앙값 {h['avg_views_per_hour']:,}, 영상 {h.get('n','-')}개)" for h in hooks),

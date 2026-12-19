@@ -67,6 +67,15 @@ def trend_report(s: dict) -> str:
                      f"{_fmt(v['views_per_hour'])} | {'쇼츠' if v['is_short'] else str(v['duration_sec']//60)+'분'} |")
         L.append("")
 
+    sc = s.get("my_channel")
+    if sc:
+        L += [f"## 8. 우리 채널 성적표 (바깥 채점: 업로드 48시간 지난 영상 {sc['n_videos']}개, 조회수 중앙값 {_fmt(sc['median_views'])})", "",
+              "| 제목 공식 | 영상 수 | 평소 대비 |", "|---|---|---|"]
+        for h in sc["hooks"]:
+            L.append(f"| {h['hook']} | {h['n']} | {h['vs_median']}배 |")
+        L += ["", "잘 된 영상: " + " / ".join(f"{b['title'][:30]}({b['vs_median']}배)" for b in sc["best"]),
+              "안 된 영상: " + " / ".join(f"{b['title'][:30]}({b['vs_median']}배)" for b in sc["worst"]), ""]
+
     if s["instagram_top"]:
         L += ["## 7. 인스타그램 해시태그 인기 게시물", ""]
         for m in s["instagram_top"][:10]:

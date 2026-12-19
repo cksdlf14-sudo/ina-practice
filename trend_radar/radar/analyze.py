@@ -122,6 +122,29 @@ def diff_keywords(current: list[dict], previous: list[dict] | None) -> dict:
     return {"new": new[:15], "rising": rising[:15]}
 
 
+def my_channel_scorecard(videos: list[dict], min_age_hours: float = 48) -> dict | None:
+    """바깥 채점: 우리 채널 영상(업로드 48시간 지난 것)의 실제 조회수로 제목 공식별 성적을 매긴다.
+    기준 = 채널 조회수 중앙값. vs_median 1.5 = 우리 채널 평소보다 1.5배 잘 됨."""
+    vids = [v for v in videos if (v.get("hours_since") or 0) >= min_age_hours]
+    if len(vids) < 3:
+        return None
+    views = sorted(v["views"] for v in vids)
+    med = max(views[len(views) // 2], 1)
+    rows = []
+    for name, rx, _ in HOOKS:
+        hits = [v for v in vids if re.search(rx, v.get("title", ""), re.I)]
+        if hits:
+            hv = sorted(v["views"] for v in hits)
+            rows.append({"hook": name, "n": len(hits), "vs_median": round(hv[len(hv) // 2] / med, 2),
+                         "example": max(hits, key=lambda v: v["views"])["title"]})
+    ranked = sorted(vids, key=lambda v: v["views"], reverse=True)
+    pick = lambda v: {"title": v["title"], "views": v["views"], "vs_median": round(v["views"] / med, 2),
+                      "is_short": v["is_short"]}
+    return {"n_videos": len(vids), "median_views": med,
+            "hooks": sorted(rows, key=lambda r: r["vs_median"], reverse=True),
+            "best": [pick(v) for v in ranked[:3]], "worst": [pick(v) for v in ranked[-3:]]}
+
+
 def build_snapshot(raw: dict, previous: dict | None = None) -> dict:
     now = _now()
     yt = enrich([v for v in raw.get("youtube", [])], now)
@@ -133,6 +156,7 @@ def build_snapshot(raw: dict, previous: dict | None = None) -> dict:
             uniq.append(v)
     trending = [v for v in uniq if v["source"].startswith("trending")]
     niche = [v for v in uniq if v["source"].startswith("niche")]
+    mine = enrich(raw.get("my_channel", []), now)
     ig = raw.get("instagram", [])
     kws = keyword_trends(trending + ig)
     return {
@@ -149,5 +173,6 @@ def build_snapshot(raw: dict, previous: dict | None = None) -> dict:
         "niche_videos": niche[:20],
         "niche_hooks": hook_patterns(niche),
         "instagram_top": sorted(ig, key=lambda m: m.get("likes", 0), reverse=True)[:15],
+        "my_channel": my_channel_scorecard(mine),
         "notes": raw.get("notes", []),
     }

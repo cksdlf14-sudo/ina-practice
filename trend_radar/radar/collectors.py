@@ -134,3 +134,24 @@ def instagram_hashtags(hashtags: list[str], token: str | None = None, ig_user_id
                         "likes": m.get("like_count", 0), "comments": m.get("comments_count", 0),
                         "published_at": m.get("timestamp")})
     return out
+
+
+def youtube_my_channel(api_key: str, channel_id: str, max_videos: int = 30) -> list[dict]:
+    """내 채널 최근 업로드 (바깥 채점용). 호출 3번 ≈ 3유닛."""
+    r = requests.get(f"{YT_API}/channels", timeout=TIMEOUT,
+                     params={"part": "contentDetails", "id": channel_id, "key": api_key})
+    r.raise_for_status()
+    items = r.json().get("items", [])
+    if not items:
+        return []
+    uploads = items[0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    r = requests.get(f"{YT_API}/playlistItems", timeout=TIMEOUT, params={
+        "part": "contentDetails", "playlistId": uploads, "maxResults": min(max_videos, 50), "key": api_key})
+    r.raise_for_status()
+    ids = [it["contentDetails"]["videoId"] for it in r.json().get("items", [])]
+    if not ids:
+        return []
+    r = requests.get(f"{YT_API}/videos", timeout=TIMEOUT, params={
+        "part": "snippet,statistics,contentDetails", "id": ",".join(ids), "key": api_key})
+    r.raise_for_status()
+    return [_normalize_video(it, "mine") for it in r.json().get("items", [])]

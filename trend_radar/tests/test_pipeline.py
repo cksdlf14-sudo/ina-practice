@@ -76,6 +76,20 @@ def test_claude_failure_falls_back_to_rules():
     assert engine == "rule" and "규칙 기반 대체" in md
 
 
+def test_my_channel_scorecard_outside_grading():
+    raw = {"youtube": [], "my_channel": [
+        {"platform": "youtube", "source": "mine", "id": str(i), "title": t, "channel": "me", "views": v,
+         "likes": 0, "comments": 0, "duration_sec": 50, "published_at": "2026-12-01T00:00:00Z", "category_id": "26"}
+        for i, (t, v) in enumerate([("곰팡이 3가지 확인법", 3000), ("\"냄새 안 빠져요\" 현장", 900),
+                                    ("청소 브이로그", 1000), ("평수별 5만원 차이", 2500), ("그냥 현장", 800)])]}
+    sc = build_snapshot(raw)["my_channel"]
+    assert sc["median_views"] == 1000
+    top = sc["hooks"][0]
+    assert top["hook"] == "숫자 구체화" and top["n"] == 2 and top["vs_median"] >= 2.5
+    md = rule_proposal(build_snapshot(raw), {"field": "청소", "goal": "문의 월 10건"})
+    assert "우리 채널 성적표" in md and "숫자 구체화" in md and "문의 월 10건" in md
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -64,6 +64,11 @@ def collect_raw(cfg: dict, profile: dict, import_path: str | None) -> dict:
                 raw["youtube"] += collectors.youtube_niche_search(key, niche_kw[:5], cfg.get("niche_hours", 72))
             except Exception as e:
                 raw["notes"].append(f"내 분야 검색 실패(할당량 초과일 수 있음): {e}")
+        if profile.get("channel_id"):
+            try:
+                raw["my_channel"] = collectors.youtube_my_channel(key, profile["channel_id"])
+            except Exception as e:
+                raw["notes"].append(f"우리 채널 성적표 수집 실패: {e}")
     else:
         raw["notes"].append("YOUTUBE_API_KEY 없음 → 유튜브 수집 생략")
     try:
