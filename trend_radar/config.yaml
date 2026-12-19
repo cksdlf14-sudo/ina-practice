@@ -1,0 +1,7 @@
+# 수집 설정 (개인 정보는 여기 말고 profile.yaml 또는 PROFILE_YAML 시크릿에)
+region: KR
+# 유튜브 인기 차트 카테고리: 22 인물/블로그, 24 엔터, 26 노하우/스타일, 27 교육, 28 과학기술
+categories: ["22", "24", "26", "27", "28"]
+niche_hours: 72          # 내 분야 검색: 최근 몇 시간 업로드 영상까지 볼지
+niche_keywords: []       # profile.yaml의 niche_keywords가 우선
+instagram_hashtags: []   # profile.yaml의 instagram_hashtags가 우선

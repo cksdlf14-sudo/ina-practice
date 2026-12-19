@@ -1,0 +1,17 @@
+# 이 파일을 profile.yaml로 복사해서 채우세요. profile.yaml은 .gitignore로 커밋되지 않습니다.
+# 깃허브 자동 실행에서는 이 내용을 통째로 PROFILE_YAML 시크릿에 넣습니다.
+field: "내 사업 분야 (예: 입주청소)"
+region: "활동 지역 (예: 청주)"
+offer: "파는 서비스와 대략 가격대"
+target_customers: "주 고객 (예: 30~40대 이사 앞둔 세입자)"
+customer_problems:            # 고객이 실제로 걱정하는 것 — 제안서 제목이 여기서 나옵니다
+  - "고민 1"
+  - "고민 2"
+  - "고민 3"
+channel: "유튜브/인스타 채널 현황 (구독자 수, 최근 평균 조회수)"
+prefer_shorts: true
+ad_budget_monthly: 0          # 원
+niche_keywords:               # 유튜브에서 매 회차 검색할 키워드 (최대 5개)
+  - "키워드1"
+  - "키워드2"
+instagram_hashtags: []        # 인스타 토큰 연결 시 추적할 해시태그

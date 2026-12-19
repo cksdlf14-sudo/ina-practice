@@ -1,0 +1,50 @@
+name: trend-radar
+
+on:
+  schedule:
+    - cron: "23 */4 * * *"   # 4시간마다 (UTC 기준 :23분, 정각 혼잡 회피)
+  workflow_dispatch: {}       # Actions 탭에서 수동 실행 버튼
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: trend_radar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # 이전 회차 스냅샷을 이어받아 '새로 뜬 키워드' 비교
+      - uses: actions/cache/restore@v4
+        with:
+          path: trend_radar/output/snapshots
+          key: radar-snapshots-${{ github.run_id }}
+          restore-keys: radar-snapshots-
+      - run: pip install -r requirements.txt
+      - run: python tests/test_pipeline.py
+      - run: python run.py all
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PROFILE_YAML: ${{ secrets.PROFILE_YAML }}
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: trend_radar/output/snapshots
+          key: radar-snapshots-${{ github.run_id }}
+      # 보고서는 커밋하지 않고(공개 저장소라 누구나 보게 됨) 7일 보관 아티팩트로만 남긴다
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ github.run_number }}
+          path: trend_radar/output/reports/
+          retention-days: 7
